@@ -39,6 +39,7 @@ jobs:
             const fs = require("fs");
             const gPath = "android/app/build.gradle";
             let g = fs.readFileSync(gPath, "utf8");
+            g = g.replace("android {", "android {\n    packaging {\n        resources {\n            excludes += [\"META-INF/LICENSE*\", \"META-INF/AL2.0\", \"META-INF/LGPL2.1\"]\n        }\n    }");
             g = g.replace("dependencies {", "dependencies {\n    implementation \"dev.mobile:dadb:1.2.9\"");
             fs.writeFileSync(gPath, g);
 
