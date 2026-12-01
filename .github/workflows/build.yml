@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependências e criar projeto Android
+        run: |
+          npm install
+          npx cap add android
+
+      - name: Injetar plugin nativo ADB (dadb) e permissões
+        run: |
+          TARGET="android/app/src/main/java/app/modus/cleantv"
+          mkdir -p "$TARGET"
+          cp native/AdbPlugin.java "$TARGET/AdbPlugin.java"
+          cp native/MainActivity.java "$TARGET/MainActivity.java"
+          node -e '
+            const fs = require("fs");
+            const gPath = "android/app/build.gradle";
+            let g = fs.readFileSync(gPath, "utf8");
+            g = g.replace("dependencies {", "dependencies {\n    implementation \"dev.mobile:dadb:1.2.9\"");
+            fs.writeFileSync(gPath, g);
+
+            const mPath = "android/app/src/main/AndroidManifest.xml";
+            let m = fs.readFileSync(mPath, "utf8");
+            m = m.replace("<application", "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n    <application android:usesCleartextTraffic=\"true\"");
+            fs.writeFileSync(mPath, m);
+          '
+          npx cap sync android
+
+      - name: Compilar APK Debug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK nos Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-tv-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
