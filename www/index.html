@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>clean.tv</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-2: #1c1c21;
+      --border: #27272a;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #fafafa;
+      --accent-fg: #09090b;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(9,9,11,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.03em; }
+    .badge {
+      font-size: 0.72rem; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.demo { background: var(--warn); }
+
+    .conn-bar { display: flex; gap: 8px; }
+    input {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; outline: none; width: 100%;
+    }
+    input:focus { border-color: #52525b; }
+    .ip-input { flex: 1; }
+    .port-input { width: 76px; text-align: center; }
+
+    button {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: transform 0.08s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    button.danger { color: var(--danger); border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); }
+
+    main { padding: 16px; max-width: 680px; margin: 0 auto; }
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.active { display: flex; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .card-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quick-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+      padding: 14px; text-align: left; background: var(--surface-2);
+    }
+    .quick-btn span { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+
+    .pkg-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .pkg-item:last-child { border-bottom: none; }
+    .pkg-info { flex: 1; min-width: 0; }
+    .pkg-name { font-size: 0.9rem; font-weight: 600; }
+    .pkg-id { font-size: 0.72rem; color: var(--muted); font-family: monospace; word-break: break-all; }
+    .tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; margin-left: 6px; border: 1px solid var(--border); color: var(--muted); }
+    .tag.safe { color: var(--ok); border-color: rgba(34,197,94,0.3); }
+    .tag.caution { color: var(--warn); border-color: rgba(245,158,11,0.3); }
+
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px);
+      gap: 10px; justify-content: center; margin: 10px 0 18px;
+    }
+    .dpad button { font-size: 1.1rem; border-radius: 16px; }
+    .dpad .ok-btn { background: var(--accent); color: var(--accent-fg); font-size: 0.9rem; }
+
+    .console {
+      background: #050507; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-family: monospace; font-size: 0.78rem; color: #d4d4d8;
+      height: 280px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+    }
+
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: rgba(9,9,11,0.94); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    }
+    nav button {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 0.72rem; padding: 6px 2px;
+    }
+    nav button.active { color: var(--text); }
+
+    .toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 10px 16px;
+      border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div class="brand">clean.tv</div>
+      <div class="badge"><span class="dot" id="statusDot"></span><span id="statusText">desconectado</span></div>
+    </div>
+    <div class="conn-bar">
+      <input class="ip-input" id="tvIp" placeholder="IP da TV (ex: 192.168.1.15)" inputmode="decimal" />
+      <input class="port-input" id="tvPort" value="5555" inputmode="numeric" />
+      <button class="primary" id="btnConnect" onclick="toggleConnect()">conectar</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view active">
+      <div class="card">
+        <div class="card-title">ações rápidas (1 clique)</div>
+        <div class="grid-2">
+          <button class="quick-btn" onclick="runPreset('cache')">
+            limpar cache global
+            <span>libera armazenamento</span>
+          </button>
+          <button class="quick-btn" onclick="runPreset('turbo')">
+            turbo animações 0.5x
+            <span>menus mais rápidos</span>
+          </button>
+          <button class="quick-btn" onclick="runPreset('adguard')">
+            ativar adguard dns
+            <span>bloqueia anúncios</span>
+          </button>
+          <button class="quick-btn" onclick="runPreset('reboot')">
+            reiniciar tv
+            <span>reboot limpo</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">informações do dispositivo</div>
+        <div id="deviceInfo" style="font-size:0.85rem;color:var(--muted);">
+          conecte sua TV para ler modelo, versão do Android e executar otimizações.
+        </div>
+      </div>
+    </section>
+
+    <section id="view-debloat" class="view">
+      <div class="card">
+        <div class="card-title">debloater (cleanmytv)</div>
+        <input id="pkgSearch" placeholder="filtrar apps (ex: google, xiaomi, tcl)..." oninput="renderPackages()" style="margin-bottom:10px;" />
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button style="flex:1" onclick="selectSafe()">marcar seguros</button>
+          <button class="danger" style="flex:1" onclick="debloatSelected()">desativar marcados</button>
+        </div>
+        <div id="pkgList"></div>
+      </div>
+    </section>
+
+    <section id="view-opt" class="view">
+      <div class="card">
+        <div class="card-title">velocidade das animações</div>
+        <div class="grid-2">
+          <button onclick="setAnim(0)">desativadas (0x)</button>
+          <button onclick="setAnim(0.5)">rápidas (0.5x)</button>
+          <button onclick="setAnim(1)">padrão (1.0x)</button>
+          <button onclick="runCmd('settings put global stay_on_while_plugged_in 0', 'descanso padrão aplicado')">descanso padrão</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">dns privado (bloqueio de anúncios)</div>
+        <div class="grid-2">
+          <button onclick="setDns('dns.adguard-dns.com')">AdGuard DNS</button>
+          <button onclick="setDns('one.one.one.one')">Cloudflare 1.1.1.1</button>
+          <button onclick="setDns('dns.quad9.net')">Quad9 Security</button>
+          <button class="danger" onclick="setDns('off')">desativar DNS</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">desempenho & sistema</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button onclick="runCmd('pm trim-caches 999G', 'cache de todos os apps limpo')">limpar cache profundo (pm trim-caches)</button>
+          <button onclick="runCmd('am kill-all', 'processos em segundo plano encerrados')">fechar apps em segundo plano</button>
+          <button onclick="runCmd('cmd deviceidle disable', 'modo doze desativado')">desativar modo economia agressiva</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-remote" class="view">
+      <div class="card">
+        <div class="card-title">controle remoto</div>
+        <div class="dpad">
+          <div></div>
+          <button onclick="key(19)">▲</button>
+          <div></div>
+          <button onclick="key(21)">◀</button>
+          <button class="ok-btn" onclick="key(23)">OK</button>
+          <button onclick="key(22)">▶</button>
+          <div></div>
+          <button onclick="key(20)">▼</button>
+          <div></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button onclick="key(4)">voltar</button>
+          <button onclick="key(3)">início (home)</button>
+          <button onclick="key(24)">volume +</button>
+          <button onclick="key(25)">volume -</button>
+          <button onclick="key(164)">mudo</button>
+          <button onclick="key(85)">play / pause</button>
+        </div>
+        <button class="danger" style="width:100%" onclick="key(26)">ligar / desligar (power)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">digitar texto ou abrir link na tv</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input id="txtInput" placeholder="texto para digitar na TV..." />
+          <button class="primary" onclick="sendText()">enviar</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="urlInput" placeholder="https://youtube.com/..." />
+          <button onclick="openUrl()">abrir</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-term" class="view">
+      <div class="card">
+        <div class="card-title">terminal adb shell</div>
+        <div class="console" id="consoleOut">clean.tv pronto. conecte sua TV para enviar comandos reais.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <input id="termCmd" placeholder="ex: pm list packages -3" onkeydown="if(event.key==='Enter') runManual()" />
+          <button class="primary" onclick="runManual()">rodar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="switchTab('home', this)">início</button>
+    <button onclick="switchTab('debloat', this)">debloat</button>
+    <button onclick="switchTab('opt', this)">otimizar</button>
+    <button onclick="switchTab('remote', this)">controle</button>
+    <button onclick="switchTab('term', this)">shell</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const Adb = window.Capacitor?.Plugins?.Adb || null;
+    let connected = false;
+    let isDemo = !Adb;
+
+    const PACKAGES = [
+      { id: "com.google.android.videos", name: "Google TV / Play Filmes", level: "safe" },
+      { id: "com.google.android.music", name: "Google Play Música", level: "safe" },
+      { id: "com.google.android.play.games", name: "Google Play Games", level: "safe" },
+      { id: "com.google.android.youtube.tvmusic", name: "YouTube Music TV", level: "safe" },
+      { id: "com.google.android.feedback", name: "Feedback do Google", level: "safe" },
+      { id: "com.google.android.tvrecommendations", name: "Recomendações da Tela Inicial", level: "caution" },
+      { id: "com.google.android.backdrop", name: "Protetor de Tela Ambient", level: "safe" },
+      { id: "com.xiaomi.mitv.tvplayer", name: "Xiaomi TV Player (PatchWall)", level: "safe" },
+      { id: "com.mitv.tvhome.mitvplus", name: "Xiaomi TV+", level: "safe" },
+      { id: "com.tcl.tvweishi", name: "TCL TV Guard", level: "safe" },
+      { id: "com.tcl.partnercustomizer", name: "TCL Partner Bloat", level: "safe" },
+      { id: "com.amazon.amazonvideo.livingroom", name: "Prime Video (Pré-instalado)", level: "safe" },
+      { id: "com.netflix.ninja", name: "Netflix (Pré-instalado)", level: "safe" },
+      { id: "com.spotify.tv.android", name: "Spotify TV (Pré-instalado)", level: "safe" }
+    ];
+
+    const savedIp = localStorage.getItem("cleantv_ip");
+    if (savedIp) document.getElementById("tvIp").value = savedIp;
+
+    if (isDemo) {
+      document.getElementById("statusDot").classList.add("demo");
+      document.getElementById("statusText").textContent = "modo demo (web)";
+      log("executando no navegador — modo demo ativado. instale o APK para conexão ADB real.");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function log(text) {
+      const c = document.getElementById("consoleOut");
+      c.textContent += `\n$ ${text}`;
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + id).classList.add("active");
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function toggleConnect() {
+      const host = document.getElementById("tvIp").value.trim();
+      const port = parseInt(document.getElementById("tvPort").value, 10) || 5555;
+      const btn = document.getElementById("btnConnect");
+
+      if (connected) {
+        if (Adb) await Adb.disconnect();
+        connected = false;
+        btn.textContent = "conectar";
+        document.getElementById("statusDot").classList.remove("on");
+        document.getElementById("statusText").textContent = isDemo ? "modo demo (web)" : "desconectado";
+        toast("desconectado");
+        return;
+      }
+
+      if (!host) return toast("digite o IP da TV");
+      localStorage.setItem("cleantv_ip", host);
+      btn.textContent = "...";
+
+      try {
+        if (isDemo) {
+          connected = true;
+          document.getElementById("statusDot").classList.add("on");
+          document.getElementById("statusText").textContent = "demo: " + host;
+          document.getElementById("deviceInfo").innerHTML = `<strong>Modelo:</strong> Android TV (Simulado)<br><strong>IP:</strong> ${host}:${port}<br><strong>Android:</strong> 12`;
+          btn.textContent = "sair";
+          toast("conectado em modo demo");
+          return;
+        }
+
+        const res = await Adb.connect({ host, port });
+        connected = true;
+        document.getElementById("statusDot").classList.add("on");
+        document.getElementById("statusText").textContent = res.model;
+        btn.textContent = "sair";
+        toast("conectado à " + res.model);
+        log("conectado em " + host + ":" + port + " (" + res.model + ")");
+
+        const ver = await Adb.shell({ command: "getprop ro.build.version.release" });
+        document.getElementById("deviceInfo").innerHTML =
+          `<strong>Modelo:</strong> ${res.model}<br><strong>IP:</strong> ${host}:${port}<br><strong>Android:</strong> ${ver.output.trim()}`;
+      } catch (err) {
+        btn.textContent = "conectar";
+        toast("erro ao conectar (aceite na TV)");
+        log("ERRO: " + (err.message || err));
+      }
+    }
+
+    async function runCmd(cmd, okMsg) {
+      log(cmd);
+      if (isDemo) {
+        log("[demo] comando simulado com sucesso.");
+        if (okMsg) toast(okMsg);
+        return { output: "[demo] ok" };
+      }
+      if (!connected) {
+        toast("conecte a TV primeiro");
+        return null;
+      }
+      try {
+        const res = await Adb.shell({ command: cmd });
+        if (res.output && res.output.trim()) log(res.output.trim());
+        if (okMsg) toast(okMsg);
+        return res;
+      } catch (err) {
+        log("ERRO: " + (err.message || err));
+        toast("falha no comando");
+        return null;
+      }
+    }
+
+    function runPreset(type) {
+      if (type === "cache") runCmd("pm trim-caches 999G", "cache global limpo");
+      if (type === "turbo") setAnim(0.5);
+      if (type === "adguard") setDns("dns.adguard-dns.com");
+      if (type === "reboot") runCmd("reboot", "reiniciando TV...");
+    }
+
+    async function setAnim(val) {
+      await runCmd(`settings put global window_animation_scale ${val}`);
+      await runCmd(`settings put global transition_animation_scale ${val}`);
+      await runCmd(`settings put global animator_duration_scale ${val}`, `animações em ${val}x`);
+    }
+
+    async function setDns(host) {
+      if (host === "off") {
+        await runCmd("settings put global private_dns_mode off", "DNS privado desativado");
+      } else {
+        await runCmd("settings put global private_dns_mode hostname");
+        await runCmd(`settings put global private_dns_specifier ${host}`, `DNS: ${host}`);
+      }
+    }
+
+    function key(code) { runCmd(`input keyevent ${code}`); }
+
+    function sendText() {
+      const val = document.getElementById("txtInput").value;
+      if (!val) return;
+      const escaped = val.replace(/ /g, "%s").replace(/"/g, '\\"');
+      runCmd(`input text "${escaped}"`, "texto enviado");
+      document.getElementById("txtInput").value = "";
+    }
+
+    function openUrl() {
+      const url = document.getElementById("urlInput").value.trim();
+      if (!url) return;
+      runCmd(`am start -a android.intent.action.VIEW -d "${url}"`, "abrindo link na TV");
+    }
+
+    function runManual() {
+      const input = document.getElementById("termCmd");
+      if (!input.value.trim()) return;
+      runCmd(input.value.trim());
+      input.value = "";
+    }
+
+    function renderPackages() {
+      const q = (document.getElementById("pkgSearch").value || "").toLowerCase();
+      const list = document.getElementById("pkgList");
+      list.innerHTML = PACKAGES
+        .filter(p => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
+        .map(p => `
+          <label class="pkg-item">
+            <input type="checkbox" class="pkg-chk" value="${p.id}" data-level="${p.level}" style="width:18px;height:18px;" />
+            <div class="pkg-info">
+              <div class="pkg-name">${p.name}<span class="tag ${p.level}">${p.level === "safe" ? "seguro" : "cuidado"}</span></div>
+              <div class="pkg-id">${p.id}</div>
+            </div>
+          </label>
+        `).join("");
+    }
+
+    function selectSafe() {
+      document.querySelectorAll('.pkg-chk[data-level="safe"]').forEach(c => c.checked = true);
+      toast("pacotes seguros marcados");
+    }
+
+    async function debloatSelected() {
+      const checked = [...document.querySelectorAll(".pkg-chk:checked")].map(c => c.value);
+      if (!checked.length) return toast("marque ao menos um app");
+      for (const pkg of checked) {
+        await runCmd(`pm disable-user --user 0 ${pkg}`);
+      }
+      toast(`${checked.length} app(s) desativado(s)`);
+    }
+
+    renderPackages();
+  </script>
+</body>
+</html>
