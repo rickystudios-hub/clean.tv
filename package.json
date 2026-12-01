@@ -1,0 +1,11 @@
+{
+  "name": "clean-tv",
+  "version": "1.0.0",
+  "description": "debloater e controle adb via wi-fi para android tv sem depender de pc",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
