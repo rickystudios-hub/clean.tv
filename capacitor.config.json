@@ -1,0 +1,8 @@
+{
+  "appId": "app.modus.cleantv",
+  "appName": "clean.tv",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
